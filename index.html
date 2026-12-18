@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Export CRM data through the API</title><meta name="description" content="Get users, organizations, calls, and other data out of Proxima Cloud CRM as JSON or CSV. An export runs as a background job, so it takes four requests."><link rel="canonical" href="https://singingfoot.github.io/crm-data-export-api-guide/">
+<meta name="author" content="Oleh Shynkarenko"><meta property="og:title" content="Export CRM data through the API"><meta property="og:description" content="Get users, organizations, calls, and other data out of Proxima Cloud CRM as JSON or CSV. An export runs as a background job, so it takes four requests."><meta property="og:url" content="https://singingfoot.github.io/crm-data-export-api-guide/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b6b50'/%3E%3Cpath d='M4 5h8M4 8h8M4 11h5' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>:root{--a:#0b6b50;--a-wash:#e8f4ef}
+:root{--ink:#1c2530;--soft:#56616e;--line:#d9dfe5;--paper:#fff;--wash:var(--a-wash);font-size:17px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.62 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--a);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px;border-radius:2px}
+.top{background:var(--a-wash);border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.top .wrap{padding-top:56px;padding-bottom:48px;display:grid;gap:40px;align-items:center}
+.top.split .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;line-height:1.16;text-wrap:balance}
+h1{font-size:clamp(2rem,4.4vw,3.1rem);font-weight:600;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:1.75rem;font-weight:600;margin:64px 0 14px}
+h3{font-size:1.2rem;font-weight:600;margin:32px 0 8px}
+.lede{font-size:1.16rem;line-height:1.55;margin:0;max-width:62ch}
+.by{color:var(--soft);font-size:.9rem;margin:20px 0 0;max-width:62ch}
+.top img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+.page{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;padding-top:40px;padding-bottom:72px}
+nav{font-size:.9rem;line-height:1.35}
+nav ul{position:sticky;top:24px;list-style:none;margin:0;padding:0}
+nav a{display:block;padding:7px 0 7px 14px;color:var(--soft);text-decoration:none;border-left:3px solid var(--line)}
+nav a:hover{color:var(--ink)}nav a.on{color:var(--ink);border-color:var(--a);font-weight:600}
+main{min-width:0}main>:first-child{margin-top:0}
+main>p,main>ul,main>ol,main>.note,li>p{max-width:72ch}
+main ol,main ul{padding-left:1.4em}main li{margin:8px 0}main ol>li::marker{font-weight:600;color:var(--a)}
+figure{margin:16px 0 28px}figure a{display:inline-block;max-width:100%}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+figcaption{color:var(--soft);font-size:.88rem;margin-top:8px}
+.note{margin:20px 0;padding:14px 18px;border-radius:6px;background:#e8f1fd;border-left:4px solid #1f73b7}
+.note.important{background:#fff6e0;border-color:#d98a04}.note.tip{background:#e9f7ef;border-color:#2e9e5b}
+.note p{margin:0}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:.88em}
+:not(pre)>code{background:#eef1f4;padding:.12em .35em;border-radius:3px;overflow-wrap:anywhere}
+.code{position:relative;margin:16px 0}
+pre{margin:0;background:#f4f6f8;border:1px solid var(--line);border-radius:6px;padding:16px 18px;overflow-x:auto;line-height:1.55}
+.code button{position:absolute;top:8px;right:8px;font:500 .8rem "IBM Plex Sans",sans-serif;color:var(--ink);background:#fff;border:1px solid #b9c2cb;border-radius:4px;padding:5px 10px;cursor:pointer}
+.code pre:nth-child(2){padding-right:84px}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.flow li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:4px 12px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+.flow b{font:500 .85rem/1.6 "IBM Plex Mono",monospace;color:var(--a)}.flow code{background:none;padding:0}
+.flow span{grid-column:2;color:var(--soft);font-size:.92rem;line-height:1.4}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.chapters{list-style:none!important;padding:0!important;max-width:72ch}
+.chapters li{margin:0!important;border-bottom:1px solid var(--line)}
+.chapters a{display:grid;grid-template-columns:3.4em 1fr;gap:4px 14px;padding:14px 0;text-decoration:none;color:var(--ink)}
+.chapters a:hover strong{text-decoration:underline}.chapters time,.said time{color:var(--a);font-weight:600;font-variant-numeric:tabular-nums}
+.chapters span{grid-column:2;color:var(--soft);font-size:.95rem}
+details{border:1px solid var(--line);border-radius:6px;padding:14px 18px;max-width:calc(72ch + 36px)}summary{cursor:pointer;font-weight:600}
+.said p{display:grid;grid-template-columns:3.4em 1fr;gap:14px;margin:14px 0}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:.92rem}footer .wrap{padding-top:28px;padding-bottom:40px}footer p{margin:0 0 6px;max-width:80ch}
+@media(max-width:900px){.top.split .wrap{grid-template-columns:minmax(0,1fr)}.page{grid-template-columns:minmax(0,1fr);gap:28px}nav ul{position:static;columns:2;column-gap:24px}nav li{break-inside:avoid}}
+@media(max-width:560px){:root{font-size:16px}.wrap{padding-left:18px;padding-right:18px}.top .wrap{padding-top:36px;padding-bottom:32px;gap:28px}h2{margin-top:48px}nav ul{columns:1}th,td{padding-right:12px;min-width:8.5em}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.code button,.player{display:none}.page{display:block}}
+</style></head><body>
+<header class="top split"><div class="wrap"><div><h1>Export CRM data through the API</h1><p class="lede">Get users, organizations, calls, and other data out of Proxima Cloud CRM as JSON or CSV. An export runs as a background job, so it takes four requests.</p><p class="by">API guide by Oleh Shynkarenko, technical writer</p></div><ol class="flow"><li><b>POST</b><code>/crm-api/login</code><span>Get a token</span></li><li><b>POST</b><code>/crm-api/db-function/run</code><span>Start a job and get its number</span></li><li><b>GET</b><code>/crm-api/db-function/status/{job_id}</code><span>Wait until the job is finished</span></li><li><b>GET</b><code>/crm-api/db-function/result/{job_id}</code><span>Download the data</span></li></ol></div></header>
+<div class="wrap page"><nav aria-label="On this page"><ul><li><a href="#start">Before you start</a></li><li><a href="#login">1. Get a token</a></li><li><a href="#run">2. Start a job</a></li><li><a href="#status">3. Check the job status</a></li><li><a href="#result">4. Download the result</a></li><li><a href="#functions">Functions</a></li><li><a href="#script">Run all four steps with a script</a></li><li><a href="#errors">Errors</a></li></ul></nav><main>
+<h2 id="start">Before you start</h2>
+<ul>
+<li>Ask your domain administrator for the API username and password. They are different for each domain, and they aren’t the ones you use to sign in to the CRM.</li>
+<li>Replace <code>yourdomain</code> in the examples with your company’s Proxima Cloud CRM domain.</li>
+<li>Decide on a format. JSON arrives in batches. CSV arrives as one text file.</li>
+</ul>
+<h2 id="login">1. Get a token</h2>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>curl -X POST "https://yourdomain.pharmahrm.com/crm-api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "&lt;username&gt;", "password": "&lt;password&gt;"}'</code></pre></div>
+<p>The response contains the token and the time it expires, in UTC:</p>
+<div class="code"><pre tabindex="0"><code>{
+  "token": "3f9a1c0e7b2d4a6f8e1c5b9d7a3e2fXXXXXXXXXX",
+  "expires_at": "2026-11-24T16:18:44+00:00"
+}</code></pre></div>
+<p>A token is valid for 24 hours. Add it to the <code>Authorization</code> header of every other request.</p>
+<div class="note important"><p><strong>Important:</strong> Keep the token private. Anyone who has it can read your CRM data through the API.</p></div>
+<h2 id="run">2. Start a job</h2>
+<p>All exports use one endpoint. The <code>function</code> field in the body says what to export. This request asks for all users:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>curl -X POST "https://yourdomain.pharmahrm.com/crm-api/db-function/run" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"function": "api_get_users_json", "format": "json"}'</code></pre></div>
+<p>Activity data also needs a period. This body asks for the calls made in August:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>{
+  "function": "api_get_tasks_json",
+  "format": "json",
+  "arguments": {
+    "date_from": "2026-08-01",
+    "date_till": "2026-08-31"
+  }
+}</code></pre></div>
+<p>The API doesn’t return the data yet. It returns the number of the job:</p>
+<div class="code"><pre tabindex="0"><code>{ "job_id": 115667 }</code></pre></div>
+<div class="scroll"><table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>function</code></td><td>string</td><td>Yes</td><td>What to export. See <a href="#functions">Functions</a>.</td></tr>
+<tr><td><code>format</code></td><td>string</td><td>Yes</td><td><code>json</code> for functions whose names end in <code>_json</code>, <code>csv</code> for the others.</td></tr>
+<tr><td><code>arguments</code></td><td>object</td><td>Depends</td><td>Filters. Activity data needs <code>date_from</code> and <code>date_till</code> in the <code>YYYY-MM-DD</code> format.</td></tr>
+</tbody></table></div>
+<div class="note"><p><strong>Note:</strong> Some functions accept <code>ids</code>, a string such as <code>"3,4,12"</code>. It is a filter: if you leave it in a copied example, you get only those records.</p></div>
+<h2 id="status">3. Check the job status</h2>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>curl "https://yourdomain.pharmahrm.com/crm-api/db-function/status/115667" \
+  -H "Authorization: Bearer &lt;token&gt;"</code></pre></div>
+<div class="code"><pre tabindex="0"><code>{ "id": 115667, "status": 3, "batch_count": 21 }</code></pre></div>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td><code>1</code></td><td>Pending</td><td>Wait a few seconds and check again.</td></tr>
+<tr><td><code>2</code></td><td>Running</td><td>Wait a few seconds and check again.</td></tr>
+<tr><td><code>3</code></td><td>Finished</td><td>Download the result.</td></tr>
+<tr><td><code>4</code></td><td>Error</td><td>Start a new job. If it fails again, contact technical support.</td></tr>
+</tbody></table></div>
+<p><code>batch_count</code> is the number of batches in a JSON result. One batch holds up to 500 records, so 21 batches mean up to 10,500 records.</p>
+<h2 id="result">4. Download the result</h2>
+<h3>JSON</h3>
+<p>Request every batch from 1 to <code>batch_count</code> and join the arrays:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>curl "https://yourdomain.pharmahrm.com/crm-api/db-function/result/115667?batch=1" \
+  -H "Authorization: Bearer &lt;token&gt;"</code></pre></div>
+<h3>CSV</h3>
+<p>Leave out <code>batch</code>. The response is plain text with comma-separated values:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>curl "https://yourdomain.pharmahrm.com/crm-api/db-function/result/115668" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -o users.csv</code></pre></div>
+<div class="note"><p><strong>Note:</strong> Some values, such as country and region, and the CSV column names depend on the language set in the CRM.</p></div>
+<h2 id="functions">Functions</h2>
+<div class="scroll"><table><thead><tr><th>Data</th><th>JSON</th><th>CSV</th><th>Period</th></tr></thead><tbody>
+<tr><td>Users</td><td><code>api_get_users_json</code></td><td><code>api_get_users</code></td><td>Not used</td></tr>
+<tr><td>Healthcare organizations with at least one call</td><td><code>api_get_company_json</code></td><td><code>api_get_company</code></td><td>Not used</td></tr>
+<tr><td>Healthcare professionals</td><td><code>api_get_contact_json</code></td><td><code>api_get_contact</code></td><td>Not used</td></tr>
+<tr><td>Brands and products</td><td><code>api_get_preparation_json</code></td><td><code>api_get_preparation</code></td><td>Not used</td></tr>
+<tr><td>Field names and their system columns</td><td><code>api_get_entitymap_json</code></td><td><code>api_get_entitymap</code></td><td>Not used</td></tr>
+<tr><td>Calls</td><td><code>api_get_tasks_json</code></td><td><code>api_get_tasks</code></td><td>Required</td></tr>
+<tr><td>Non-call activities</td><td><code>api_get_actions_json</code></td><td><code>api_get_actions</code></td><td>Required</td></tr>
+<tr><td>Agreements made during calls</td><td><code>api_get_arrangement_json</code></td><td><code>api_get_arrangement</code></td><td>Required</td></tr>
+<tr><td>Data from the Control card of a call</td><td><code>api_get_pdk_json</code></td><td><code>api_get_pdk</code></td><td>Required</td></tr>
+</tbody></table></div>
+<h2 id="script">Run all four steps with a script</h2>
+<p>This Python script signs in, starts a job, waits for it, and joins all batches. It needs no extra packages. <a href="export.py" download>Download export.py</a> or copy it:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>"""Download a list from the Proxima Cloud CRM data export API as JSON.
+
+Set CRM_URL, CRM_API_USER and CRM_API_PASSWORD, then run:
+    python3 export.py api_get_users_json
+    python3 export.py api_get_tasks_json 2026-08-01 2026-08-31
+"""
+import json
+import os
+import sys
+import time
+import urllib.request
+
+BASE = os.environ["CRM_URL"].rstrip("/") + "/crm-api"
+
+
+def call(method, path, body=None, token=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(BASE + path, data, headers, method=method)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def export(function, date_from=None, date_till=None, wait=3, attempts=200):
+    token = call("POST", "/login", {
+        "username": os.environ["CRM_API_USER"],
+        "password": os.environ["CRM_API_PASSWORD"],
+    })["token"]
+
+    body = {"function": function, "format": "json"}
+    if date_from:
+        body["arguments"] = {"date_from": date_from, "date_till": date_till}
+    job = call("POST", "/db-function/run", body, token)["job_id"]
+
+    for _ in range(attempts):
+        state = call("GET", f"/db-function/status/{job}", token=token)
+        if state["status"] == 3:
+            break
+        if state["status"] == 4:
+            raise RuntimeError(f"Job {job} failed. Start a new one.")
+        time.sleep(wait)
+    else:
+        raise TimeoutError(f"Job {job} is still not finished.")
+
+    records = []
+    for batch in range(1, state["batch_count"] + 1):
+        path = f"/db-function/result/{job}?batch={batch}"
+        records += call("GET", path, token=token)
+    return records
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 4):
+        sys.exit(__doc__)
+    json.dump(export(*sys.argv[1:]), sys.stdout, ensure_ascii=False, indent=2)</code></pre></div>
+<p>Set the address and credentials as environment variables, so they stay out of the code:</p>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>export CRM_URL="https://yourdomain.pharmahrm.com"
+export CRM_API_USER="&lt;username&gt;"
+export CRM_API_PASSWORD="&lt;password&gt;"
+python3 export.py api_get_tasks_json 2026-08-01 2026-08-31 &gt; calls.json</code></pre></div>
+<h2 id="errors">Errors</h2>
+<p>If a request fails, the server returns a 4xx or 5xx status code, usually with a message:</p>
+<div class="code"><pre tabindex="0"><code>{ "message": "Invalid credentials." }</code></pre></div>
+<div class="scroll"><table><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody>
+<tr><td><code>Missing credentials.</code></td><td>Send the username and password as JSON in the body, not as URL parameters.</td></tr>
+<tr><td><code>Invalid credentials.</code></td><td>Check that you use the API username and password for this domain, not your CRM sign-in.</td></tr>
+<tr><td>400 with no body on sign-in</td><td>The request body is empty or isn’t valid JSON.</td></tr>
+<tr><td>401 on any other request</td><td>The token is missing or expired. Get a new one.</td></tr>
+<tr><td>The result request fails</td><td>The job isn’t finished yet, or the batch number is larger than <code>batch_count</code>. Check the status.</td></tr>
+<tr><td>Fewer records than expected</td><td>Check that you requested every batch and that the body has no <code>ids</code> filter.</td></tr>
+<tr><td>5xx</td><td>A server error. Try again later. If it repeats, contact technical support.</td></tr>
+</tbody></table></div>
+</main></div>
+<footer><div class="wrap"><p>Based on the API reference in the Proxima Research knowledge base, including <a href="https://learn.proximaresearch.com/hc/en-us/articles/23531660964252">Authentication (Login)</a> and <a href="https://learn.proximaresearch.com/hc/en-us/articles/32058996700572">Get Data Generation Job Result</a>. Tokens, job numbers, and dates are examples.</p><p>More of my work: <a href="https://tw-portfolio-en.netlify.app/">portfolio</a> and <a href="https://github.com/SingingFoot">GitHub</a>.</p></div></footer>
+<script>document.querySelectorAll('.code button').forEach(b=>b.onclick=async()=>{const t=b.nextElementSibling.innerText;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){getSelection().selectAllChildren(b.nextElementSibling);b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1600)});
+const L=[...document.querySelectorAll('nav a')],H=L.map(a=>document.querySelector(a.hash));
+const on=()=>{let k=0;H.forEach((h,i)=>{if(h.getBoundingClientRect().top<140)k=i});if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)k=H.length-1;L.forEach((a,i)=>a.classList.toggle('on',i===k))};addEventListener('scroll',on,{passive:true});on();</script></body></html>
